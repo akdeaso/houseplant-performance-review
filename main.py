@@ -1,44 +1,45 @@
-"""Entry for 'Your Houseplant Writes Your Performance Review'.
+"""Write the make.fun entry for "Your Houseplant Writes Your Performance Review".
 
-Writes one line, at most 200 characters, the annual performance review
-a houseplant would file about its owner, to $MAKEFUN_OUTPUT_DIR/entry.txt
-(falling back to /output/entry.txt, per the bounty rules). Standard
-library only, deterministic.
+Writes a single line to $MAKEFUN_OUTPUT_DIR/entry.txt (default /output/entry.txt).
 """
 
 import os
-import sys
+from pathlib import Path
 
 ENTRY = (
-    "Achievement: bought a grow light in January, plugged it in in "
-    "November. Four leaves died in the rollout. Rating: 2/5."
+    "Achievement: bought a grow light in January, plugged it in in November. "
+    "Four leaves died in the rollout. Rating: 2/5."
 )
 
 MAX_CHARS = 200
 
 
-def validate(text):
-    if not text.strip():
-        raise ValueError("entry must not be empty")
-    if "\n" in text or "\r" in text:
+def validate(text: str) -> str:
+    """Return text unchanged if it is a valid entry; raise ValueError otherwise.
+
+    Rules: a non-empty str, exactly one line (no str.splitlines() breaks,
+    which also catches U+2028/U+2029), no C0/C1 control characters or DEL,
+    and 1-MAX_CHARS characters long.
+    """
+    if not isinstance(text, str):
+        raise TypeError("entry must be a str")
+    if not text:
+        raise ValueError("entry is empty")
+    if len(text.splitlines()) != 1 or text.endswith(("\n", "\r")):
         raise ValueError("entry must be a single line")
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
-        raise ValueError("entry must not contain control characters")
-    if len(text) > MAX_CHARS:
-        raise ValueError("entry exceeds %d characters" % MAX_CHARS)
+    if any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in text):
+        raise ValueError("entry contains control characters")
+    if not 1 <= len(text) <= MAX_CHARS:
+        raise ValueError(f"entry length {len(text)} outside 1-{MAX_CHARS}")
     return text
 
 
-def main():
-    validate(ENTRY)
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(ENTRY + "\n")
-    os.chmod(path, 0o644)
-    return 0
+def main() -> None:
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    text = validate(ENTRY)
+    (out_dir / "entry.txt").write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
