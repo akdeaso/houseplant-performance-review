@@ -37,10 +37,17 @@ between runs, so the output is byte-identical every time.
 
 ## Running it
 
+You need Python 3.8 or newer. There is nothing to install.
+
 ```sh
-MAKEFUN_OUTPUT_DIR=./out python3 main.py
-cat out/entry.txt
+MAKEFUN_OUTPUT_DIR=./out python3 main.py   # writes ./out/entry.txt
+cat out/entry.txt                          # prints the entry line
+wc -m < out/entry.txt                      # 117 (no trailing newline)
 ```
+
+If you leave out `MAKEFUN_OUTPUT_DIR`, the file goes to `/output/entry.txt`
+instead. If the text ever fails validation, the
+script exits with an error and writes nothing.
 
 ## License
 
